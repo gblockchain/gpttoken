@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>OKX Quest — Mini Game</title>
+  <style>
+    :root{
+      --bg:#0b0f17; --card:#121826; --accent:#8b5cf6; --accent2:#22d3ee; --text:#e5e7eb; --muted:#9ca3af;
+      --good:#22c55e; --bad:#ef4444; --warn:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,rgba(34,211,238,.08),transparent),
+                 radial-gradient(900px 500px at 120% 20%,rgba(139,92,246,.08),transparent),
+                 linear-gradient(180deg,#0b0f17,#0b0f17);
+         color:var(--text); font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;}
+    .wrap{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0));
+          border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    h1{font-size:28px;margin:8px 0 0;letter-spacing:.3px}
+    h2{font-size:18px;margin:0 0 8px;color:var(--muted);font-weight:600}
+    p{line-height:1.45}
+    .header{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:conic-gradient(from 0deg, var(--accent), var(--accent2));filter:blur(.2px)}
+    .pill{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:6px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:720px){.grid{grid-template-columns:1.2fr .8fr}}
+    .btn{cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:12px 14px;border-radius:12px;font-weight:700;letter-spacing:.2px;box-shadow:0 6px 18px rgba(139,92,246,.35);transition:transform .06s ease}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,.12);box-shadow:none;color:var(--text);font-weight:600}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .stat{flex:1;min-width:110px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:10px 12px;border-radius:12px}
+    .stat b{display:block;font-size:20px;margin-top:2px}
+    .scene{min-height:150px;padding:12px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.12);border-radius:12px}
+    .choice{display:block;width:100%;text-align:left;margin:.35rem 0;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);cursor:pointer}
+    .choice.correct{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.08)}
+    .choice.wrong{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.08)}
+    .hidden{display:none!important}
+    .center{display:flex;align-items:center;justify-content:center}
+    .ticker{font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px;color:var(--muted)}
+    .progress{height:10px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:rgba(17,24,39,.9);border:1px solid rgba(255,255,255,.12);padding:10px 12px;border-radius:10px;font-size:14px;display:none}
+    .claim{border:1px dashed rgba(34,197,94,.6); background:rgba(34,197,94,.06)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo"></div>
+      <div>
+        <h1>OKX Quest</h1>
+        <div class="pill">Мини‑игра для Telegram WebApp · трейдинг‑квест</div>
+      </div>
+    </div>
+
+    <div class="grid" id="app">
+      <div class="card">
+        <h2>Сюжет</h2>
+        <div class="scene" id="scene">
+          <p><b>Ночь. Неоновый Сингапур.</b> Вы — трейдер‑ученик, которому доверили «Алго‑ключ». За 3 испытания докажите, что умеете думать быстро и рационально. Наберите <b>70+ очков</b> — и получите награду: <b>личную ссылку OKX</b> со скидкой <b>30% на комиссии</b>.</p>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="startBtn">Начать испытания</button>
+          <button class="btn secondary" id="resetBtn">Сбросить прогресс</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div class="stat"><span class="muted">Очки</span><b id="score">0</b></div>
+          <div class="stat"><span class="muted">Этап</span><b id="stage">0 / 3</b></div>
+          <div class="stat"><span class="muted">Лучший результат</span><b id="best">0</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Прогресс</h2>
+        <div class="progress" aria-label="progress">
+          <div class="bar" id="bar"></div>
+        </div>
+        <p class="ticker" id="ticker">Готовы? Вдох—выдох. Рациональность — наше всё.</p>
+        <div id="reward" class="hidden">
+          <div class="card claim" style="margin-top:12px">
+            <p><b>Поздравляем!</b> Вы прошли квест 🎉<br/>Ваша награда: персональная ссылка OKX со скидкой <b>30%</b> на комиссии.</p>
+            <div class="row">
+              <button class="btn" id="openLink">Открыть ссылку</button>
+              <button class="btn secondary" id="copyLink">Скопировать</button>
+            </div>
+            <p class="muted" style="margin-top:8px">Поделитесь с друзьями — пусть экономят вместе с вами.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /***************************
+     * EDIT ME: ВАША РЕФ-ССЫЛКА
+     * Пример: https://www.okx.com/join/your_code
+     ***************************/
+    const REF_LINK = "https://www.okx.com/join/PUT_YOUR_CODE";
+
+    // Базовая интеграция с Telegram WebApp (без ошибок в обычном браузере)
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.expand();
+      tg.ready();
+      tg.MainButton.setText("Открыть OKX ссылку");
+      tg.onEvent('themeChanged', () => {
+        // можно адаптировать тему, если нужно
+      });
+    }
+
+    // Состояние игры
+    const state = {
+      score: 0,
+      stage: 0, // 0..3
+      best: Number(localStorage.getItem('okxquest_best')||0),
+      claimed: localStorage.getItem('okxquest_claimed') === '1'
+    };
+
+    // Элементы
+    const els = {
+      score: document.getElementById('score'),
+      stage: document.getElementById('stage'),
+      best: document.getElementById('best'),
+      scene: document.getElementById('scene'),
+      bar: document.getElementById('bar'),
+      startBtn: document.getElementById('startBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      ticker: document.getElementById('ticker'),
+      reward: document.getElementById('reward'),
+      openLink: document.getElementById('openLink'),
+      copyLink: document.getElementById('copyLink'),
+      toast: document.getElementById('toast')
+    };
+
+    function updateUI(){
+      els.score.textContent = state.score;
+      els.stage.textContent = `${state.stage} / 3`;
+      els.best.textContent = state.best;
+      els.bar.style.width = `${Math.min(100, (state.stage/3)*100)}%`;
+      if (state.score >= 70 && state.stage === 3) {
+        showReward();
+      }
+    }
+
+    function toast(msg){
+      els.toast.textContent = msg; els.toast.style.display = 'block';
+      setTimeout(()=> els.toast.style.display = 'none', 1600);
+      try{ tg && tg.HapticFeedback.impactOccurred('light'); }catch(e){}
+    }
+
+    function showReward(){
+      els.reward.classList.remove('hidden');
+      if (tg){
+        tg.MainButton.show();
+        tg.MainButton.onClick(()=> {
+          tg.openLink(REF_LINK);
+        });
+      }
+    }
+
+    // ===== Испытание 1: Быстрая реакция «Поймай зелёную свечу» =====
+    function stage1(){
+      state.stage = 1; updateUI();
+      els.ticker.textContent = 'Этап 1 — дождитесь зелёной свечи и успейте кликнуть за 600 мс.';
+      const box = document.createElement('div');
+      box.innerHTML = `
+        <p>На экране появится свеча. Ваша задача — нажать на неё максимально быстро, но только когда она <b>позеленеет</b>.</p>
+        <div id="candle" style="width:80px;height:120px;margin:18px auto;border-radius:6px;background:#374151;box-shadow:0 10px 20px rgba(0,0,0,.35)"></div>
+        <p class="muted center" style="gap:8px;display:flex"><span>Готовьтесь…</span></p>
+      `;
+      els.scene.replaceChildren(box);
+      const candle = box.querySelector('#candle');
+      let armed = false, clicked = false, start=0;
+      const delay = 700 + Math.random()*1900; // 0.7–2.6s
+      setTimeout(()=>{
+        if (clicked) return;
+        candle.style.background = '#16a34a';
+        armed = true; start = performance.now();
+      }, delay);
+      candle.onclick = ()=>{
+        if (clicked) return; clicked = true;
+        if (!armed){ toast('Рано! Ждали зелёную…'); scoreDelta(-10); next(stage1); return; }
+        const rt = performance.now() - start;
+        let pts = rt<=200? 35 : rt<=350? 28 : rt<=600? 20 : 10;
+        scoreDelta(pts);
+        toast(`Реакция ${Math.round(rt)} мс · +${pts} очков`);
+        next(stage2);
+      }
+    }
+
+    // ===== Испытание 2: Квиз (3 вопроса) =====
+    function stage2(){
+      state.stage = 2; updateUI();
+      els.ticker.textContent = 'Этап 2 — мини‑викторина. Ответьте на 3 вопроса.';
+      const QA = [
+        {q:'Что такое тейк‑профит (TP)?', a:['Ограничение убытка','Автозакрытие позиции по цели прибыли','Инструмент для усреднения'], i:1},
+        {q:'Что даёт реф. ссылка OKX из квеста?', a:['Бесплатные токены','30% скидку на комиссии','Бессрочную подписку'], i:1},
+        {q:'Где хранить API‑ключи бота?', a:['Публичный пост в канале','.env/секреты на сервере','В подписи к письму'], i:1}
+      ];
+      let ix = 0, gained = 0;
+      const box = document.createElement('div');
+      els.scene.replaceChildren(box);
+
+      function render(){
+        const {q,a,i} = QA[ix];
+        box.innerHTML = `
+          <p><b>Вопрос ${ix+1}/3.</b> ${q}</p>
+          ${a.map((opt,idx)=>`<button class="choice" data-idx="${idx}">${opt}</button>`).join('')}
+        `;
+        box.querySelectorAll('.choice').forEach(btn=>{
+          btn.onclick=()=>{
+            const idx = Number(btn.dataset.idx);
+            const correct = idx===QA[ix].i;
+            btn.classList.add(correct?'correct':'wrong');
+            const pts = correct? 15 : 0; gained += pts;
+            toast(correct? `Верно! +${pts}` : 'Мимо — 0 очков');
+            setTimeout(()=>{
+              ix++; if(ix<QA.length){ render(); } else { scoreDelta(gained); next(stage3); }
+            }, 380);
+          }
+        });
+      }
+      render();
+    }
+
+    // ===== Испытание 3: Холодная голова (выбор стратегии) =====
+    function stage3(){
+      state.stage = 3; updateUI();
+      els.ticker.textContent = 'Этап 3 — выберите рациональную стратегию управления риском.';
+      const box = document.createElement('div');
+      box.innerHTML = `
+        <p>На рынке турбулентность: три стопа подряд. Ваши действия?</p>
+        <button class="choice" data-k="A">Удвоить объём, чтобы отбиться быстрее.</button>
+        <button class="choice" data-k="B">Поставить SL шире и молиться.</button>
+        <button class="choice" data-k="C">Снизить риск/сделку, взять паузу или перейти к тренд‑сетапам по плану.</button>
+      `;
+      els.scene.replaceChildren(box);
+      box.querySelectorAll('.choice').forEach(btn=>{
+        btn.onclick=()=>{
+          const k = btn.dataset.k;
+          let pts = 0; let msg = '';
+          if (k==='C'){ btn.classList.add('correct'); pts = 25; msg = 'Дисциплина — ваш edge. +25'; }
+          else { btn.classList.add('wrong'); pts = -5; msg = 'Импульс дороже. −5'; }
+          scoreDelta(pts); toast(msg);
+          setTimeout(()=> finish(), 420);
+        }
+      })
+    }
+
+    function finish(){
+      // Сохраняем лучший результат
+      if (state.score > state.best){ state.best = state.score; localStorage.setItem('okxquest_best', String(state.best)); }
+      els.scene.innerHTML = `<p><b>Финиш!</b> Ваш счёт: <b>${state.score}</b>. ${state.score>=70? 'Доступ открыт — заберите награду справа.' : 'Чтобы получить награду, попробуйте ещё раз и наберите 70+ очков.'}</p>`;
+      updateUI();
+      if (state.score>=70){
+        if (!state.claimed){ localStorage.setItem('okxquest_claimed','1'); state.claimed = true; }
+        showReward();
+      }
+    }
+
+    function scoreDelta(n){
+      state.score = Math.max(0, state.score + n);
+      updateUI();
+    }
+
+    function next(fn){ setTimeout(fn, 500); }
+
+    // События
+    els.startBtn.onclick = ()=>{ state.score = 0; state.stage = 0; updateUI(); stage1(); };
+    els.resetBtn.onclick = ()=>{ localStorage.removeItem('okxquest_best'); localStorage.removeItem('okxquest_claimed'); state.best=0; state.claimed=false; state.score=0; state.stage=0; updateUI(); toast('Прогресс очищен'); };
+
+    els.openLink.onclick = ()=>{
+      if (tg) { tg.openLink(REF_LINK); }
+      else { window.open(REF_LINK, '_blank'); }
+    };
+    els.copyLink.onclick = async ()=>{
+      try{ await navigator.clipboard.writeText(REF_LINK); toast('Ссылка скопирована'); }catch(e){ toast('Не удалось скопировать'); }
+    };
+
+    // Инициализация
+    updateUI();
+  </script>
+</body>
+</html>
+
